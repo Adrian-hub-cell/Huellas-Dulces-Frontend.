@@ -1,3 +1,4 @@
+
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -30,8 +31,31 @@ import { RealtimeService } from '../../core/services/realtime.service';
 
         <label>
           Contraseña
-          <input type="password" formControlName="password"
-            autocomplete="current-password" placeholder="Tu contraseña">
+          <div class="password-field">
+            <input
+              [type]="showPassword() ? 'text' : 'password'"
+              formControlName="password"
+              autocomplete="current-password"
+              placeholder="Tu contraseña">
+            <button
+              class="password-toggle"
+              type="button"
+              (click)="togglePassword()"
+              [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+              [attr.aria-pressed]="showPassword()">
+              @if (showPassword()) {
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8"/>
+                  <path d="M9.9 5.2A11 11 0 0121 12s-3 7-9 7a10 10 0 01-5.1-1.4M6.2 6.2A13 13 0 003 12s3 7 9 7"/>
+                </svg>
+              } @else {
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              }
+            </button>
+          </div>
           @if (form.controls.password.touched && form.controls.password.invalid) {
             <small class="field-error">Escribe tu contraseña.</small>
           }
@@ -51,7 +75,55 @@ import { RealtimeService } from '../../core/services/realtime.service';
         </p>
       </form>
     </section>
-  `
+  `,
+  styles: [`
+    .password-field {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+    }
+
+    .password-field input {
+      width: 100%;
+      padding-right: 48px;
+    }
+
+    .password-toggle {
+      position: absolute;
+      right: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      padding: 7px;
+      border: none;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+      border-radius: 50%;
+    }
+
+    .password-toggle:hover {
+      background: rgba(0, 0, 0, 0.06);
+    }
+
+    .password-toggle svg {
+      width: 21px;
+      height: 21px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .password-toggle:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: 2px;
+    }
+  `]
 })
 export class LoginComponent {
   private readonly fb = inject(FormBuilder);
@@ -62,11 +134,16 @@ export class LoginComponent {
 
   readonly loading = signal(false);
   readonly errorMessage = signal('');
+  readonly showPassword = signal(false);
 
   readonly form = this.fb.nonNullable.group({
     username: ['', Validators.required],
     password: ['', Validators.required]
   });
+
+  togglePassword(): void {
+    this.showPassword.update(value => !value);
+  }
 
   submit(): void {
     if (this.form.invalid) {
@@ -86,7 +163,7 @@ export class LoginComponent {
       },
       error: () => {
         this.loading.set(false);
-        this.errorMessage.set('Usuario o contraseña incorrectos, o backend no disponible.');
+        this.errorMessage.set('Usuario o contraseña incorrectos.');
       }
     });
   }

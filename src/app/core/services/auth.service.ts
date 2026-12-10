@@ -21,6 +21,45 @@ export class AuthService {
 
   readonly authenticated = computed(() => !!this.token());
 
+  readonly isAdmin = computed(() => {
+    const currentToken = this.token();
+
+    if (!currentToken || typeof atob === 'undefined') {
+      return false;
+    }
+
+    try {
+      const payloadPart = currentToken.split('.')[1];
+
+      if (!payloadPart) {
+        return false;
+      }
+
+      const normalizedPayload = payloadPart
+        .replace(/-/g, '+')
+        .replace(/_/g, '/');
+
+      const paddedPayload = normalizedPayload.padEnd(
+        Math.ceil(normalizedPayload.length / 4) * 4,
+        '='
+      );
+
+      const payload = JSON.parse(
+        atob(paddedPayload)
+      ) as { roles?: unknown };
+
+      const roles = Array.isArray(payload.roles)
+        ? payload.roles
+        : [];
+
+      return roles.some(
+        role => role === 'ROLE_ADMIN' || role === 'ADMIN'
+      );
+    } catch {
+      return false;
+    }
+  });
+
   login(credentials: LoginRequest): Observable<LoginResponse> {
     return this.http.post<LoginResponse>(
       '/api/v1/auth/login',
@@ -56,3 +95,4 @@ export class AuthService {
     }
   }
 }
+
