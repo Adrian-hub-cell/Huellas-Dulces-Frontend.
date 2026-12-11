@@ -263,7 +263,7 @@ interface CategoryCard {
           <p class="empty-state" aria-live="polite">Actualizando resultados...</p>
         }
 
-        @if (productService.loading()) {
+        @if (productService.loading() && !productService.hasRealCatalog()) {
           <p class="empty-state">Cargando productos...</p>
         } @else {
           <div class="product-grid">

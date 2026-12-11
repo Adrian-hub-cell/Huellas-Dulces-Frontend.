@@ -1,5 +1,4 @@
 
-
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import {
@@ -241,11 +240,17 @@ export class ProductService {
   private readonly offlineQueue = inject(OfflineQueueService);
   private readonly offlineSync = inject(OfflineSyncService);
 
-  private readonly productState = signal<Product[]>(DEMO_PRODUCTS);
+  private readonly catalogStorageKey = 'huellas-dulces-products';
+  private readonly cachedCatalog = this.readCachedProducts();
+
+  private readonly productState = signal<Product[]>(
+    this.cachedCatalog ?? DEMO_PRODUCTS
+  );
 
   readonly products = this.productState.asReadonly();
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
+  readonly hasRealCatalog = signal(this.cachedCatalog !== null);
 
   private readonly searchCache = new Map<string, Product[]>();
 
@@ -258,14 +263,57 @@ export class ProductService {
 
   constructor() {
     this.offlineSync.syncCompleted$.subscribe(product => {
-      this.productState.update(current =>
-        current.some(item => item.id === product.id)
+      this.productState.update(current => {
+        const updated = current.some(item => item.id === product.id)
           ? current
-          : [...current, product]
-      );
+          : [...current, product];
 
+        this.persistCatalog(updated);
+        return updated;
+      });
+
+      this.hasRealCatalog.set(true);
       this.searchCache.clear();
     });
+  }
+
+  private readCachedProducts(): Product[] | null {
+    if (typeof window === 'undefined') {
+      return null;
+    }
+
+    try {
+      const stored = window.localStorage.getItem(this.catalogStorageKey);
+
+      if (!stored) {
+        return null;
+      }
+
+      const products: unknown = JSON.parse(stored);
+
+      if (!Array.isArray(products) || products.length === 0) {
+        return null;
+      }
+
+      return products as Product[];
+    } catch {
+      return null;
+    }
+  }
+
+  private persistCatalog(products: Product[]): void {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    try {
+      window.localStorage.setItem(
+        this.catalogStorageKey,
+        JSON.stringify(products)
+      );
+    } catch {
+      // El catálogo del servidor sigue funcionando aunque falle el almacenamiento local.
+    }
   }
 
   loadProducts(): void {
@@ -276,6 +324,8 @@ export class ProductService {
       next: products => {
         if (products.length > 0) {
           this.productState.set(products);
+          this.persistCatalog(products);
+          this.hasRealCatalog.set(true);
         }
 
         this.loading.set(false);
@@ -345,7 +395,13 @@ export class ProductService {
 
     return this.http.post<Product>('/api/v1/products', request).pipe(
       tap(product => {
-        this.productState.update(current => [...current, product]);
+        this.productState.update(current => {
+          const updated = [...current, product];
+          this.persistCatalog(updated);
+          return updated;
+        });
+
+        this.hasRealCatalog.set(true);
         this.searchCache.clear();
       }),
       map(product => ({ status: 'synced' as const, product })),
@@ -371,3 +427,5 @@ export class ProductService {
     return of({ status: 'queued' as const });
   }
 }
+
+
