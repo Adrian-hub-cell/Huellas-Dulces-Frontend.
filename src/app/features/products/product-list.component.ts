@@ -13,7 +13,7 @@ import { ProductCardComponent } from '../../shared/product-card.component';
 type CategoryKey =
   | 'Comida'
   | 'Snacks'
-  | 'Juguetes'
+  | 'Camas y descanso'
   | 'Aseo'
   | 'Accesorios';
 
@@ -331,10 +331,10 @@ export class ProductListComponent {
       image: '/products/galletas.png'
     },
     {
-      key: 'Juguetes',
-      title: 'Juguetes',
-      description: 'Diversión para perros y gatos',
-      image: '/products/pelota-perros.jpg'
+      key: 'Camas y descanso',
+      title: 'Camas y descanso',
+      description: 'Espacios cómodos para el descanso de tu mascota',
+      image: '/products/cama.jpg'
     },
     {
       key: 'Aseo',
@@ -386,20 +386,23 @@ export class ProductListComponent {
   }
 
   private matchesCategory(product: Product, category: string): boolean {
-    const productCategory = product.category.toLocaleLowerCase();
+    const productCategory = product.category.trim().toLocaleLowerCase();
 
     if (category === 'Todas') return true;
 
     if (category === 'Comida') {
-      return productCategory.includes('alimento para perros') ||
-        productCategory.includes('alimento para gatos');
+      return productCategory === 'alimentos';
     }
 
     if (category === 'Aseo') {
       return productCategory === 'higiene';
     }
 
-    return productCategory === category.toLocaleLowerCase();
+    if (category === 'Camas y descanso') {
+      return productCategory === 'camas y descanso';
+    }
+
+    return productCategory === category.trim().toLocaleLowerCase();
   }
 
   categoryCount(category: CategoryKey): number {
