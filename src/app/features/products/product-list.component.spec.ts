@@ -178,4 +178,66 @@ describe('ProductListComponent', () => {
     expect(fixture.componentInstance.searchInput()).toBe('');
     expect(productServiceMock.clearSearch).toHaveBeenCalled();
   });
+
+  it('debe abrir la calculadora de alimentación', async () => {
+    const { fixture } = await setup();
+
+    fixture.componentInstance.openCalculator();
+
+    expect(fixture.componentInstance.currentView()).toBe('calculator');
+  });
+
+  it('debe volver al inicio desde la calculadora', async () => {
+    const { fixture } = await setup();
+
+    fixture.componentInstance.openCalculator();
+    fixture.componentInstance.backToHome();
+
+    expect(fixture.componentInstance.currentView()).toBe('home');
+    expect(fixture.componentInstance.selectedCategory()).toBe('Todas');
+  });
+
+  it('debe actualizar la especie de la mascota', async () => {
+    const { fixture } = await setup();
+
+    fixture.componentInstance.updateSpecies({
+      target: { value: 'Gato' }
+    } as unknown as Event);
+
+    expect(fixture.componentInstance.petSpecies()).toBe('Gato');
+  });
+
+  it('debe actualizar las comidas diarias', async () => {
+    const { fixture } = await setup();
+
+    fixture.componentInstance.updateMeals({
+      target: { value: '3' }
+    } as unknown as Event);
+
+    expect(fixture.componentInstance.mealsPerDay()).toBe(3);
+  });
+
+  it('debe calcular la porción por comida', async () => {
+    const { fixture } = await setup();
+
+    fixture.componentInstance.updateDailyRation({
+      target: { value: '180' }
+    } as unknown as Event);
+
+    expect(fixture.componentInstance.calculatedPortion()).toEqual({
+      daily: 180,
+      perMeal: 90
+    });
+  });
+
+  it('debe rechazar una ración igual a cero', async () => {
+    const { fixture } = await setup();
+
+    fixture.componentInstance.updateDailyRation({
+      target: { value: '0' }
+    } as unknown as Event);
+
+    expect(fixture.componentInstance.dailyRation()).toBeNull();
+    expect(fixture.componentInstance.calculatedPortion()).toBeNull();
+  });
 });

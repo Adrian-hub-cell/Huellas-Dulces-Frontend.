@@ -28,6 +28,9 @@ describe('ProductService', () => {
   };
 
   beforeEach(() => {
+    // Evita que el catálogo guardado de otra prueba contamine esta.
+    window.localStorage.removeItem('huellas-dulces-products');
+
     syncSubject = new Subject<Product>();
 
     TestBed.configureTestingModule({
